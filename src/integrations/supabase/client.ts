@@ -46,20 +46,75 @@ function createSupabaseFetch(supabaseUrl: string, supabaseKey: string): typeof f
 }
 
 
+function createMockQueryBuilder(singleResult: { data: unknown; error: { message: string } | null }) {
+  const listResult = { data: [] as unknown[], error: null as null, count: 0 };
+  const builder: Record<string, unknown> = {
+    then: (
+      onFulfilled?: ((value: unknown) => unknown) | null,
+      onRejected?: ((reason: unknown) => unknown) | null,
+    ) => Promise.resolve(listResult).then(onFulfilled, onRejected),
+    catch: (onRejected?: ((reason: unknown) => unknown) | null) =>
+      Promise.resolve(listResult).catch(onRejected),
+    finally: (onFinally?: (() => void) | null) => Promise.resolve(listResult).finally(onFinally),
+    maybeSingle: () => Promise.resolve({ data: null, error: null }),
+    single: () => Promise.resolve(singleResult),
+    csv: () => Promise.resolve({ data: '', error: null }),
+  };
+  const proxy: unknown = new Proxy(builder, {
+    get(target, prop) {
+      if (prop in target) return target[prop as string];
+      return () => proxy;
+    },
+  });
+  return proxy;
+}
+
+function createMockSupabaseClient(): ReturnType<typeof createClient<Database>> {
+  const offlineError = {
+    message: 'Database is not connected. Configure SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY to enable this action.',
+  };
+  const emptySubscription = { data: { subscription: { unsubscribe: () => {} } } };
+  const mockAuth = {
+    getUser: async () => ({ data: { user: null }, error: null }),
+    getSession: async () => ({ data: { session: null }, error: null }),
+    getClaims: async () => ({ data: null, error: offlineError }),
+    onAuthStateChange: () => emptySubscription,
+    signInWithPassword: async () => ({ data: { user: null, session: null }, error: offlineError }),
+    signUp: async () => ({ data: { user: null, session: null }, error: offlineError }),
+    signOut: async () => ({ error: null }),
+    resetPasswordForEmail: async () => ({ data: {}, error: offlineError }),
+    updateUser: async () => ({ data: { user: null }, error: offlineError }),
+    setSession: async () => ({ data: { user: null, session: null }, error: offlineError }),
+  };
+  const mockStorageBucket = {
+    upload: async () => ({ data: null, error: offlineError }),
+    remove: async () => ({ data: null, error: offlineError }),
+    createSignedUrl: async () => ({ data: null, error: offlineError }),
+  };
+  return {
+    auth: mockAuth,
+    from: () => createMockQueryBuilder({ data: null, error: offlineError }),
+    rpc: async () => ({ data: null, error: offlineError }),
+    storage: { from: () => mockStorageBucket },
+  } as unknown as ReturnType<typeof createClient<Database>>;
+}
+
 function createSupabaseClient() {
   // Use import.meta.env for client-side (Vite build-time replacement)
   // Fall back to process.env for SSR (server-side rendering)
-  const SUPABASE_URL = import.meta.env['VITE_SUPABASE_URL'] || process.env['SUPABASE_URL'];
-  const SUPABASE_PUBLISHABLE_KEY = import.meta.env['VITE_SUPABASE_PUBLISHABLE_KEY'] || process.env['SUPABASE_PUBLISHABLE_KEY'];
+  const serverEnv = typeof process !== 'undefined' ? process.env : undefined;
+  const SUPABASE_URL = import.meta.env['VITE_SUPABASE_URL'] || serverEnv?.['SUPABASE_URL'];
+  const SUPABASE_PUBLISHABLE_KEY =
+    import.meta.env['VITE_SUPABASE_PUBLISHABLE_KEY'] ||
+    import.meta.env['VITE_SUPABASE_ANON_KEY'] ||
+    serverEnv?.['SUPABASE_PUBLISHABLE_KEY'] ||
+    serverEnv?.['SUPABASE_ANON_KEY'];
 
   if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) {
-    const missing = [
-      ...(!SUPABASE_URL ? ['SUPABASE_URL'] : []),
-      ...(!SUPABASE_PUBLISHABLE_KEY ? ['SUPABASE_PUBLISHABLE_KEY'] : []),
-    ];
-    const message = `Missing Supabase environment variable(s): ${missing.join(', ')}. Connect Supabase in Lovable Cloud.`;
-    console.error(`[Supabase] ${message}`);
-    throw new Error(message);
+    console.warn(
+      '[AI Studio] Supabase environment variables not configured — using offline mock client.',
+    );
+    return createMockSupabaseClient();
   }
 
   const client = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
