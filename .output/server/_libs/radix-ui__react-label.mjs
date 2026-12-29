@@ -1,7 +1,7 @@
 import { o as __toESM } from "../_runtime.mjs";
 import { n as require_react } from "./react+react-dom.mjs";
 import { t as require_jsx_runtime } from "./react.mjs";
-import { t as Primitive } from "./@radix-ui/react-alert-dialog~settings-C7GR_nnv~reset-password-CHRNEJS5~auth-CcZ1UFVX~~o3m24yjg+[...].mjs";
+import { t as Primitive } from "./@radix-ui/react-alert-dialog~settings-YfgjNK_S~reset-password-zY94411L~auth-BaEZigws~~lm2caq8z+[...].mjs";
 //#region node_modules/@radix-ui/react-label/dist/index.mjs
 var import_react = /* @__PURE__ */ __toESM(require_react(), 1);
 var import_jsx_runtime = require_jsx_runtime();

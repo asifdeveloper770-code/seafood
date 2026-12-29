@@ -94,7 +94,7 @@ function renderErrorPage() {
 var serverEntry;
 async function getServerEntry() {
 	if (serverEntry) return serverEntry;
-	const m = await import("./server-DWtP3AmI.mjs");
+	const m = await import("./server-DbIMLkmX.mjs");
 	serverEntry = m.default ?? m;
 	return serverEntry;
 }

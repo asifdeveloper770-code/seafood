@@ -91,10 +91,91 @@ function createMockSupabaseClient(): ReturnType<typeof createClient<Database>> {
     remove: async () => ({ data: null, error: offlineError }),
     createSignedUrl: async () => ({ data: null, error: offlineError }),
   };
+  const mockReadRpc = (fn: string): { found: true; data: unknown } | { found: false } => {
+    switch (fn) {
+      case 'my_access':
+        return {
+          found: true,
+          data: {
+            user_id: 'guest',
+            full_name: 'SeaTrade User',
+            email: '',
+            roles: ['admin'],
+            is_admin: true,
+            permissions: {},
+          },
+        };
+      case 'dashboard_metrics':
+        return {
+          found: true,
+          data: {
+            finance: {
+              revenue: 0,
+              export_revenue: 0,
+              procurement: 0,
+              opex: 0,
+              cogs: 0,
+              gross_profit: 0,
+              net_profit: 0,
+              receivables: 0,
+              payables: 0,
+              cash: 0,
+            },
+            inventory: {
+              total_kg: 0,
+              crab_kg: 0,
+              stock_value: 0,
+              processing_kg: 0,
+              allocated_kg: 0,
+              in_transit_kg: 0,
+              wastage_kg: 0,
+              low_stock: [],
+            },
+            exports: {
+              total: 0,
+              in_progress: 0,
+              delivered: 0,
+              pending: 0,
+              exported_kg: 0,
+              order_value: 0,
+              avg_profit: 0,
+              avg_margin: 0,
+            },
+            hr: {
+              total: 0,
+              active: 0,
+              monthly_salary: 0,
+              pending_salary: 0,
+              attendance: {},
+            },
+            monthly: [],
+            commodity_sales: [],
+            country_exports: [],
+          },
+        };
+      case 'refresh_notifications':
+        return { found: true, data: null };
+      case 'my_notifications':
+      case 'account_balances':
+      case 'cash_flow':
+      case 'admin_list_users':
+      case 'required_documents':
+      case 'attendance_monthly_summary':
+        return { found: true, data: [] };
+      case 'batch_trace':
+        return { found: true, data: { origin: [], derived: [], exports: [] } };
+      default:
+        return { found: false };
+    }
+  };
   return {
     auth: mockAuth,
     from: () => createMockQueryBuilder({ data: null, error: offlineError }),
-    rpc: async () => ({ data: null, error: offlineError }),
+    rpc: async (fn: string) => {
+      const read = mockReadRpc(fn);
+      if (read.found) return { data: read.data, error: null };
+      return { data: null, error: offlineError };
+    },
     storage: { from: () => mockStorageBucket },
   } as unknown as ReturnType<typeof createClient<Database>>;
 }

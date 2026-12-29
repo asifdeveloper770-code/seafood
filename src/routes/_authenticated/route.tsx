@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { createFileRoute, Link, Outlet, redirect, useNavigate, useRouter } from "@tanstack/react-router";
+import { createFileRoute, Link, Outlet, useNavigate, useRouter } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { Bell, LogOut, UserRound } from "lucide-react";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
@@ -18,16 +18,6 @@ import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
-  beforeLoad: async () => {
-    let user = null;
-    try {
-      const { data } = await supabase.auth.getUser();
-      user = data.user;
-    } catch {
-      user = null;
-    }
-    if (!user) throw redirect({ to: "/auth" });
-  },
   component: Layout,
 });
 
@@ -62,7 +52,7 @@ function TopBar() {
     await qc.cancelQueries();
     qc.clear();
     await supabase.auth.signOut();
-    void navigate({ to: "/auth", replace: true });
+    void navigate({ to: "/dashboard", replace: true });
   }
   const name = access.full_name || access.email || "Account";
   return (
@@ -88,8 +78,8 @@ function TopBar() {
             <p className="truncate text-xs font-normal text-muted-foreground">{access.roles.map((r) => ROLE_LABELS[r] ?? r).join(", ") || "No role"}</p>
           </DropdownMenuLabel>
           <DropdownMenuSeparator />
-          <DropdownMenuItem disabled><UserRound className="size-4" /> {access.email}</DropdownMenuItem>
-          <DropdownMenuItem onClick={() => void signOut()}><LogOut className="size-4" /> Sign out</DropdownMenuItem>
+          <DropdownMenuItem disabled><UserRound className="size-4" /> {access.email || "Auth disabled"}</DropdownMenuItem>
+          <DropdownMenuItem onClick={() => void signOut()}><LogOut className="size-4" /> Reload session</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
     </header>

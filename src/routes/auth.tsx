@@ -22,15 +22,8 @@ export const Route = createFileRoute("/auth")({
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  beforeLoad: async () => {
-    let user = null;
-    try {
-      const { data } = await supabase.auth.getUser();
-      user = data.user;
-    } catch {
-      user = null;
-    }
-    if (user) throw redirect({ to: "/dashboard" });
+  beforeLoad: () => {
+    throw redirect({ to: "/dashboard" });
   },
   component: AuthPage,
 });

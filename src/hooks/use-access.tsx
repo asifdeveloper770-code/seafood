@@ -27,7 +27,26 @@ export const ROLE_LABELS: Record<string, string> = {
   staff: "Staff",
 };
 
-export const accessQuery = { queryKey: ["access"], queryFn: () => rpc<Access>("my_access") };
+const GUEST_ACCESS: Access = {
+  user_id: "guest",
+  full_name: "SeaTrade User",
+  email: "",
+  roles: ["admin"],
+  is_admin: true,
+  permissions: {},
+};
+
+export const accessQuery = {
+  queryKey: ["access"],
+  queryFn: async (): Promise<Access> => {
+    try {
+      const data = await rpc<Access | null>("my_access");
+      return data ?? GUEST_ACCESS;
+    } catch {
+      return GUEST_ACCESS;
+    }
+  },
+};
 
 const Ctx = createContext<Access | null>(null);
 
